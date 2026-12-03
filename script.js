@@ -79,12 +79,18 @@ const typer = new IntersectionObserver((entries) => {
     let n = 0;
     (function step() {
       out.textContent = full.slice(0, ++n);
-      if (n < full.length) setTimeout(step, 55 + Math.random() * 90);
+      if (n < full.length) setTimeout(step, 28 + Math.random() * 40);
     })();
   }
-}, { rootMargin: '0px 0px -20% 0px' });
+});
 
-// строчка текста между видео: сначала про тебя, потом цитаты по кругу
+// тексты проявляются быстро, как только показались снизу
+const lineReveal = new IntersectionObserver((entries) => {
+  for (const e of entries) if (e.isIntersecting) { e.target.classList.add('seen'); lineReveal.unobserve(e.target); }
+});
+
+// строчка текста между видео: сначала про тебя, потом цитаты по кругу.
+// Текст «прилипает» к середине экрана, пока прокручиваешь его участок, — успеваешь прочитать
 let lineIndex = 0;
 function addLine(i) {
   const about = CONFIG.about || [], quotes = CONFIG.quotes || [];
@@ -94,42 +100,41 @@ function addLine(i) {
   else if (quotes.length) [text, who] = quotes[(k - about.length) % quotes.length];
   else return;
   const line = document.createElement('section');
+  const box = document.createElement('div');
+  box.className = 'txt';
+  line.append(box);
+
   if (text === '#languages') {
     // ряд языков: каждый загорается по очереди, как буквы на терминале
-    line.className = 'row line c langs';
+    line.className = 'line c langs';
     (CONFIG.languages || []).forEach((name, j) => {
       const b = document.createElement('b');
       b.textContent = name;
-      b.style.setProperty('--d', `${j * .35}s`);
-      line.append(b);
+      b.style.setProperty('--d', `${j * .12}s`);
+      box.append(b);
     });
-    feed.append(line);
-    reveal.observe(line);
-    return;
-  }
-  if (text.startsWith('> ')) {
+  } else if (text.startsWith('> ')) {
     // строчка-терминал: печатается сама, когда до неё докрутили
-    line.className = 'row line c term';
+    line.className = 'line c term';
     const p = document.createElement('p');
     p.dataset.text = text.slice(2);
     p.innerHTML = '<i>&gt;</i> <span class="typed"></span><u></u>';
-    line.append(p);
-    feed.append(line);
-    reveal.observe(line);
+    box.append(p);
     typer.observe(p);
-    return;
-  }
-  line.className = `row line ${['l', 'r', 'c'][i % 3]}${k < about.length ? ' me' : ''}`;
-  const p = document.createElement('p');
-  p.textContent = text;
-  line.append(p);
-  if (who) {
-    const s = document.createElement('span');
-    s.textContent = `— ${who}`;
-    line.append(s);
+  } else {
+    line.className = `line ${['l', 'r', 'c'][i % 3]}${k < about.length ? ' me' : ''}`;
+    const p = document.createElement('p');
+    p.textContent = text;
+    box.append(p);
+    if (who) {
+      const s = document.createElement('span');
+      s.className = 'who';
+      s.textContent = `— ${who}`;
+      box.append(s);
+    }
   }
   feed.append(line);
-  reveal.observe(line);
+  lineReveal.observe(box);
 }
 
 function makePin(p) {

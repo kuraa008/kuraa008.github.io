@@ -84,10 +84,29 @@ const typer = new IntersectionObserver((entries) => {
   }
 });
 
-// тексты проявляются быстро, как только показались снизу
+// тексты едут вместе со страницей и плавно гаснут только у самых краёв экрана
+const linesOnScreen = new Set();
 const lineReveal = new IntersectionObserver((entries) => {
-  for (const e of entries) if (e.isIntersecting) { e.target.classList.add('seen'); lineReveal.unobserve(e.target); }
+  for (const e of entries) {
+    if (e.isIntersecting) { linesOnScreen.add(e.target); e.target.classList.add('seen'); }
+    else { linesOnScreen.delete(e.target); e.target.style.setProperty('--o', 0); }
+  }
+  fadeLines();
 });
+const ramp = (x, a, b) => Math.min(1, Math.max(0, (x - a) / (b - a)));
+let fadeQueued = false;
+function fadeLines() {
+  fadeQueued = false;
+  for (const box of linesOnScreen) {
+    const r = box.getBoundingClientRect();
+    const top = r.top / innerHeight, bottom = r.bottom / innerHeight;
+    // снизу появляется за короткий участок, сверху гаснет, когда уже почти ушёл за край
+    const o = Math.min(ramp(1 - top, 0, .12), ramp(bottom, 0, .14));
+    box.style.setProperty('--o', o.toFixed(3));
+  }
+}
+addEventListener('scroll', () => { if (!fadeQueued) { fadeQueued = true; requestAnimationFrame(fadeLines); } }, { passive: true });
+addEventListener('resize', fadeLines);
 
 // строчка текста между видео: сначала про тебя, потом цитаты по кругу.
 // Текст «прилипает» к середине экрана, пока прокручиваешь его участок, — успеваешь прочитать

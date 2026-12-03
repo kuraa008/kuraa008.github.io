@@ -63,13 +63,9 @@ button:focus-visible { outline: 1px dashed var(--ink); outline-offset: 4px; }
 .screen video { display: block; width: 100%; height: 100%; object-fit: cover; }
 
 /* ---------- строчки между видео ---------- */
-/* участок текста высокий, а сам текст «прилипает» к середине экрана, пока его прокручиваешь */
-.line { position: relative; z-index: 4; height: 60vh; margin: -6vh 0 6vh; padding: 0 12vw; }
-.line .txt {
-  position: sticky; top: 40vh; display: flex; flex-direction: column;
-  opacity: 0; transition: opacity .45s ease;
-}
-.line .txt.seen { opacity: 1; }
+/* текст едет вместе со страницей, яркость зависит от места на экране (считает script.js) */
+.line { position: relative; z-index: 4; margin: 4vh 0 18vh; padding: 0 12vw; }
+.line .txt { display: flex; flex-direction: column; opacity: var(--o, 0); will-change: opacity; }
 .line.l .txt { align-items: flex-start; }
 .line.r .txt { align-items: flex-end; text-align: right; }
 .line.c .txt { align-items: center; text-align: center; }
@@ -163,5 +159,5 @@ button:focus-visible { outline: 1px dashed var(--ink); outline-offset: 4px; }
   .frame, .row.right .frame, .row.wide .frame { width: 90vw; }
   .row.wide { padding-left: 4vw; }
   .row .pin { position: relative; inset: auto !important; width: 60vw !important; margin-top: 40px; }
-  .line { height: 50vh; padding: 0 7vw; margin: 0 0 4vh; }
+  .line { padding: 0 7vw; margin: 2vh 0 12vh; }
 }

@@ -1,0 +1,167 @@
+:root {
+  --bg: #050505;
+  --ink: #e9e9e9;
+  --dim: #7d7d7d;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { background: var(--bg); }
+body {
+  color: var(--ink);
+  font-family: Georgia, "Times New Roman", serif;
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+/* лёгкий свет в темноте, отдельным слоем — так прокрутка не тормозит */
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(ellipse at 20% 15%, #ffffff0d 0, transparent 50%),
+    radial-gradient(ellipse at 80% 75%, #ffffff09 0, transparent 50%);
+}
+/* мягкое затемнение по краям; в ярости глаза краснеет */
+body::after {
+  content: ""; position: fixed; inset: 0; z-index: 39; pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 55%, #00000099 100%);
+  transition: box-shadow .4s;
+}
+body.fury::after { animation: furyglow .5s ease-in-out infinite alternate; }
+body.fury .screen video { filter: saturate(.25) brightness(.55); }
+.screen video { transition: filter .5s; }
+/* свет за курсором */
+#light {
+  position: fixed; left: 0; top: 0; z-index: 10; pointer-events: none; will-change: transform;
+  background: radial-gradient(circle at center, #ffffff0f 0, transparent 10%, #00000030 28%, #00000055 48%);
+}
+/* сайт проявляется из темноты */
+#fade { position: fixed; inset: 0; z-index: 200; background: #000; pointer-events: none; animation: unfade 2.8s .2s ease forwards; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+button:focus-visible { outline: 1px dashed var(--ink); outline-offset: 4px; }
+
+/* ---------- лента видео ---------- */
+#feed { position: relative; z-index: 2; padding: 8vh 0 20vh; }
+.row {
+  position: relative; display: flex; padding: 0 4vw; margin-bottom: 14vh; min-height: 30vh;
+  opacity: 0; transition: opacity 1.4s ease;
+}
+.row.seen { opacity: 1; }
+.row.left  { justify-content: flex-start; }
+.row.right { justify-content: flex-end; }
+.row.wide  { justify-content: flex-start; padding-left: 6vw; }
+
+.frame { position: relative; width: min(62vw, 900px); }
+.row.right .frame { width: min(54vw, 820px); }
+.row.wide  .frame { width: min(68vw, 1000px); }
+
+.glow {
+  position: absolute; left: -6%; top: -8%; width: 112%; height: 116%; z-index: -1; pointer-events: none;
+  filter: blur(60px) saturate(1.7); opacity: .55; transition: opacity .3s;
+}
+.screen {
+  position: relative; background: #000; overflow: hidden;
+  box-shadow: 0 24px 60px #000, 0 0 40px #000;
+}
+.screen video { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+/* ---------- строчки между видео ---------- */
+.row.line {
+  flex-direction: column; min-height: 0; margin: -4vh 0 16vh; padding: 0 12vw;
+  transition: opacity 2.2s ease, translate 2.2s ease; translate: 0 18px;
+}
+.row.line.seen { translate: 0 0; }
+.row.line.l { align-items: flex-start; }
+.row.line.r { align-items: flex-end; text-align: right; }
+.row.line.c { align-items: center; text-align: center; }
+.row.line p {
+  max-width: 34ch; font-style: italic; font-size: clamp(18px, 2vw, 30px); line-height: 1.45;
+  color: #cfcfcf; letter-spacing: .02em; text-shadow: 0 0 18px #ffffff22, 0 2px 10px #000;
+}
+.row.line.me p {
+  font-style: normal; font-size: clamp(26px, 3.6vw, 54px); letter-spacing: .06em; color: var(--ink);
+}
+.row.line span {
+  margin-top: 10px; font-size: 12px; letter-spacing: .32em; text-transform: uppercase; color: var(--dim);
+}
+
+.row.line.term p {
+  max-width: none; font: clamp(18px, 2.2vw, 32px)/1.4 Consolas, "Courier New", monospace; font-style: normal;
+  letter-spacing: .04em; color: #e6e6e6; white-space: pre;
+}
+.row.line.term i { font-style: normal; color: var(--dim); }
+.row.line.term .typed { margin: 0; font-size: inherit; letter-spacing: inherit; text-transform: none; color: inherit; }
+.row.line.term u {
+  display: inline-block; width: .6em; height: 1.05em; margin-left: 3px; vertical-align: -.15em;
+  background: #e6e6e6; text-decoration: none; animation: caret 1s steps(1) infinite;
+}
+@keyframes caret { 50% { opacity: 0; } }
+
+.row.line.langs {
+  flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 14px 18px; translate: none;
+}
+.row.line.langs b {
+  font: 500 clamp(14px, 1.4vw, 20px)/1 Consolas, "Courier New", monospace; letter-spacing: .12em;
+  color: var(--ink); padding: 12px 20px; border: 1px solid #ffffff2e; background: #ffffff06;
+  box-shadow: 0 10px 30px #000; opacity: 0; transition: border-color .3s, box-shadow .3s, color .3s;
+}
+.row.line.langs.seen b { animation: lit 1.4s var(--d) steps(1) forwards, hum 5s calc(var(--d) + 1.4s) ease-in-out infinite; }
+.row.line.langs b:hover { color: #fff; border-color: #ffffffaa; box-shadow: 0 0 26px #ffffff33, 0 10px 30px #000; }
+
+#tg {
+  position: fixed; z-index: 30; left: 12px; bottom: 10px; font-size: 13px; letter-spacing: .2em;
+  padding: 4px 8px; background: #000000b0; border-radius: 3px;
+  color: #a8a8a8; text-decoration: none; opacity: .85; text-shadow: 0 1px 6px #000; transition: color .3s, opacity .3s, text-shadow .3s;
+}
+#tg:hover { color: #fff; opacity: 1; text-shadow: 0 0 12px #ffffff88; }
+
+/* ---------- пины ---------- */
+.pin {
+  position: absolute; z-index: 3; width: clamp(150px, 22vw, 350px); cursor: pointer;
+  animation: float 10s ease-in-out infinite; will-change: transform;
+  filter: grayscale(1) drop-shadow(0 14px 22px #000); transition: filter .4s;
+}
+.pin .art { display: block; width: 100%; }
+.pin::before {
+  content: ""; position: absolute; top: -7px; left: 50%; width: 12px; height: 12px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff, #8a8a8a 60%, #333); box-shadow: 0 3px 6px #000; z-index: 2;
+}
+.pin.cut .art, .pin.dexter .art { filter: brightness(.88); }
+.pin.ink .art, .pin.focus .art, .pin.eyes .art { filter: invert(1) brightness(.85); }
+.pin.focus .art { animation: focus 4s ease-in-out infinite; }
+.pin.card .art { filter: brightness(.82); }
+.pin:hover { animation-play-state: paused; filter: grayscale(1) brightness(1.25) drop-shadow(0 14px 22px #000); }
+.pin.focus:hover .art { animation: none; }
+
+/* ---------- глаз ---------- */
+#eyebox { position: fixed; z-index: 20; right: 1.5vw; top: 1vh; width: clamp(120px, 13vw, 210px); cursor: pointer; }
+#eyebox.flinch { animation: flinch .35s ease-out; }
+#eyebox.rage { animation: rage .09s infinite; }
+#eyebox canvas { display: block; width: 100%; filter: grayscale(1) contrast(1.15); transition: filter .4s; }
+
+.secret {
+  position: fixed; z-index: 60; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: min(560px, 92vw); background: #000; border: 1px solid #ffffff33;
+  box-shadow: 0 30px 90px #000; padding: 34px 26px; text-align: center; font-size: 20px; line-height: 1.6;
+  animation: appear .6s ease;
+}
+.secret button { margin-top: 22px; border: 1px solid #ffffff44; padding: 6px 22px; font-size: 14px; color: var(--dim); }
+.secret button:hover { color: var(--ink); }
+
+#dot { position: fixed; z-index: 30; right: 11px; bottom: 11px; width: 6px; height: 6px; border-radius: 50%; background: #fff; opacity: .3; }
+#dot:hover { opacity: 1; }
+
+@keyframes appear { from { opacity: 0; } to { opacity: 1; } }
+@keyframes unfade { to { opacity: 0; visibility: hidden; } }
+@keyframes flinch { 0% { scale: 1; } 30% { scale: .9; translate: 4px -2px; } 100% { scale: 1; translate: 0; } }
+@keyframes rage { 0% { translate: -3px 1px; } 50% { translate: 3px -1px; } 100% { translate: -1px 2px; } }
+@keyframes furyglow { from { box-shadow: inset 0 0 120px #6a0010aa; } to { box-shadow: inset 0 0 220px #a00018dd; } }
+@keyframes lit { 0% { opacity: 0; } 10% { opacity: .8; } 18% { opacity: .1; } 30% { opacity: 1; } 38% { opacity: .3; } 50%, 100% { opacity: 1; } }
+@keyframes hum { 0%, 100% { opacity: 1; text-shadow: none; } 50% { opacity: .75; text-shadow: 0 0 12px #ffffff55; } }
+@keyframes float { 0%,100% { translate: 0 0; rotate: -2deg; } 50% { translate: 0 -14px; rotate: 2deg; } }
+@keyframes focus { 0%,100% { filter: invert(1) brightness(.85) blur(0); } 50% { filter: invert(1) brightness(.85) blur(4px); } }
+@media (max-width: 700px) {
+  .row { flex-direction: column; margin-bottom: 9vh; min-height: 0; }
+  .row.left, .row.wide { align-items: flex-start; }
+  .row.right { align-items: flex-end; }
+  .frame, .row.right .frame, .row.wide .frame { width: 90vw; }
+  .row.wide { padding-left: 4vw; }
+  .row .pin { position: relative; inset: auto !important; width: 60vw !important; margin-top: 40px; }
+}

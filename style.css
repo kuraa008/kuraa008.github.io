@@ -125,6 +125,9 @@ button:focus-visible { outline: 1px dashed var(--ink); outline-offset: 4px; }
 .pin:hover { animation-play-state: paused; filter: grayscale(1) brightness(1.25) drop-shadow(0 14px 22px #000); }
 .pin.focus:hover .art { animation: none; }
 
+/* ---------- сакура ---------- */
+#sakura { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 15; pointer-events: none; }
+
 /* ---------- глаз ---------- */
 #eyebox { position: fixed; z-index: 20; right: 1.5vw; top: 1vh; width: clamp(120px, 13vw, 210px); cursor: pointer; }
 #eyebox.flinch { animation: flinch .35s ease-out; }

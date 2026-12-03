@@ -752,18 +752,21 @@ addEventListener('scroll', () => { if (!parallaxQueued) { parallaxQueued = true;
 
 // пульс под музыку (работает, когда сайт открыт с сервера или в интернете;
 // у файла с компьютера браузер не даёт читать звук, тогда просто без пульса)
-let analyser = null, freq = null;
+let analyser = null, freq = null, audioCtx = null;
+// На телефонах пульс выключен: там звук через анализатор может заглохнуть
+// (iPhone глушит его кнопкой «без звука», а после блокировки экрана он засыпает)
+const desktop = matchMedia('(hover: hover) and (pointer: fine)').matches;
 function setupAudio() {
-  if (analyser || !/^https?:$/.test(location.protocol)) return;
+  if (analyser || !desktop || !/^https?:$/.test(location.protocol)) return;
   try {
-    const ac = new AudioContext();
-    const src = ac.createMediaElementSource(music);
-    analyser = ac.createAnalyser();
+    audioCtx = new AudioContext();
+    const src = audioCtx.createMediaElementSource(music);
+    analyser = audioCtx.createAnalyser();
     analyser.fftSize = 256;
     src.connect(analyser);
-    analyser.connect(ac.destination);
+    analyser.connect(audioCtx.destination);
     freq = new Uint8Array(analyser.frequencyBinCount);
-    ac.resume();
+    audioCtx.resume();
   } catch (e) { analyser = null; }
 }
 (function beatLoop() {
@@ -787,26 +790,39 @@ if (CONFIG.telegram) {
   tg.href = `https://t.me/${CONFIG.telegram}`;
   tg.textContent = `tg: ${CONFIG.telegram}`;
 } else tg.remove();
-let touched = false;
-const FIRST = ['pointerdown', 'keydown', 'touchstart'];
-function firstTouch(e) {
+// Музыка включается при первом нажатии. На телефоне «нажатие» засчитывается только
+// когда палец отпущен (касание-прокрутка не считается), поэтому слушаем и touchend, и click.
+// Если музыка остановилась (заблокировал экран, свернул браузер) — включится снова
+// сама или при следующем касании.
+const GESTURES = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'];
+let fullscreenDone = false, wantMusic = true;
+function onGesture(e) {
   if (e && e.type === 'keydown' && e.key === 'Escape') return;
-  if (!touched) {
-    touched = true;
-    const el = document.documentElement;
-    if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(() => {});
-    setupAudio();
+  const el = document.documentElement;
+  if (!fullscreenDone && !document.fullscreenElement && el.requestFullscreen) {
+    el.requestFullscreen().then(() => { fullscreenDone = true; }).catch(() => {});
   }
-  music.play().then(() => {
-    for (const ev of FIRST) removeEventListener(ev, firstTouch);
-  }).catch(() => {});
+  setupAudio();
+  playMusic();
 }
-for (const ev of FIRST) addEventListener(ev, firstTouch);
+function playMusic() {
+  if (audioCtx && audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
+  if (!music.paused) return disarm();
+  music.play().then(disarm).catch(arm);
+}
+function arm() { for (const ev of GESTURES) addEventListener(ev, onGesture, { passive: true }); }
+function disarm() { if (fullscreenDone || document.fullscreenElement) for (const ev of GESTURES) removeEventListener(ev, onGesture); }
+// музыку остановил телефон, а не человек — ждём следующего касания
+music.addEventListener('pause', () => { if (wantMusic && !music.ended) arm(); });
+arm();
 music.play().catch(() => {});
 document.querySelectorAll('video[src]').forEach((v) => v.play().catch(() => {}));
 fill();
 
 // вернулся на вкладку — видео снова играют
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) document.querySelectorAll('video[src]').forEach((v) => v.play().catch(() => {}));
+  if (document.hidden) return;
+  document.querySelectorAll('video[src]').forEach((v) => v.play().catch(() => {}));
+  if (wantMusic) playMusic();
 });
+addEventListener('pageshow', () => { if (wantMusic) playMusic(); });

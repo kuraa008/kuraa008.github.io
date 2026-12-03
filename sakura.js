@@ -5,7 +5,7 @@
 (() => {
   const mobile = matchMedia('(max-width: 700px)').matches;
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const PETALS = calm ? 12 : mobile ? 22 : 42;
+  const PETALS = calm ? 20 : mobile ? 50 : 100;
 
   const cv = document.createElement('canvas');
   cv.id = 'sakura';
